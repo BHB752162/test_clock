@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(cd E:\\\\project\\\\test_clock; $env:ELECTRON_MIRROR=\"https://npmmirror.com/mirrors/electron/\"; cmd /c npm install 2>&1)",
+      "PowerShell(Remove-Item *)",
+      "PowerShell(Get-Command *)",
+      "PowerShell(python --version 2>&1; python -c \"import tkinter; print\\('tkinter OK'\\)\" 2>&1)",
+      "PowerShell(try { $r = Invoke-WebRequest -Uri \"http://localhost:3456\" -UseBasicParsing; Write-Output \"Status: $\\($r.StatusCode\\)\"; Write-Output \"Content-Length: $\\($r.Content.Length\\)\" } catch { Write-Output \"Error: $_\" })",
+      "PowerShell(cmd /c \"git --version 2>&1\"; cmd /c \"where git 2>&1\")",
+      "PowerShell(cmd /c \"winget --version 2>&1\")",
+      "PowerShell(winget install *)",
+      "PowerShell(choco *)",
+      "PowerShell(Get-Item *)",
+      "PowerShell($installer = \"$env:TEMP\\\\Git-2.54.0-64-bit.exe\"; Write-Output \"Installing Git...\"; Start-Process -FilePath $installer -ArgumentList \"/VERYSILENT /NORESTART /NOCANCEL /SP- /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /COMPONENTS=`\"ext,ext\\\\shellhere,ext\\\\githere,gitlfs,assoc,autoupdate`\"\" -Wait -NoNewWindow; Write-Output \"Installation completed\")",
+      "PowerShell($env:Path = [Environment]::GetEnvironmentVariable\\(\"Path\", \"Machine\"\\) + \";\" + [Environment]::GetEnvironmentVariable\\(\"Path\", \"User\"\\); cmd /c \"git --version 2>&1\")",
+      "PowerShell($env:Path = [Environment]::GetEnvironmentVariable\\(\"Path\", \"Machine\"\\) + \";\" + [Environment]::GetEnvironmentVariable\\(\"Path\", \"User\"\\); cmd /c \"git config --global user.name \"\"BHB752162\"\" 2>&1 && git config --global user.email \"\"qa752162@qq.com\"\" 2>&1 && git config --global init.defaultBranch main 2>&1\")",
+      "PowerShell($env:Path = [Environment]::GetEnvironmentVariable\\(\"Path\", \"Machine\"\\) + \";\" + [Environment]::GetEnvironmentVariable\\(\"Path\", \"User\"\\); cmd /c \"git config --global --list 2>&1\")",
+      "PowerShell(Test-Path *)",
+      "PowerShell(Get-Content *)",
+      "PowerShell($env:Path = [Environment]::GetEnvironmentVariable\\(\"Path\", \"Machine\"\\) + \";\" + [Environment]::GetEnvironmentVariable\\(\"Path\", \"User\"\\); ssh -T git@github.com 2>&1)",
+      "PowerShell($env:GIT_SSH_COMMAND = \"ssh -o StrictHostKeyChecking=accept-new\"; cmd /c \"ssh -o StrictHostKeyChecking=accept-new -T git@github.com 2>&1\")",
+      "PowerShell(git *)"
+    ]
+  }
+}

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>番茄钟</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: #111118;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#app {
+  background: rgba(22, 18, 24, 0.92);
+  backdrop-filter: blur(24px);
+  border-radius: 20px;
+  padding: 32px 40px 28px;
+  width: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid rgba(255,255,255,0.06);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  transition: background 0.5s ease;
+}
+
+/* 模式标签 */
+#mode-tabs {
+  display: flex;
+  gap: 4px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 28px;
+  width: 100%;
+}
+
+.mode-tab {
+  flex: 1;
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.35);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.mode-tab:hover { color: rgba(255,255,255,0.7); }
+.mode-tab.active {
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+}
+
+/* SVG 圆环 */
+#ring-container {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  margin-bottom: 8px;
+}
+
+#timer-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+#ring-bg { fill: none; stroke: rgba(255,255,255,0.05); stroke-width: 5; }
+#ring-progress {
+  fill: none;
+  stroke: #ff6b6b;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 596;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.3s ease, stroke 0.5s ease;
+}
+
+#timer-display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+#timer-text {
+  font-size: 62px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+#timer-label {
+  font-size: 13px;
+  color: rgba(255,255,255,0.35);
+  margin-top: 2px;
+}
+
+/* 控制按钮 */
+#controls { display: flex; gap: 12px; margin-top: 24px; width: 100%; }
+
+#controls button {
+  flex: 1;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 12px 0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+#btn-start {
+  background: #ff6b6b;
+  color: #fff;
+}
+#btn-start:hover { background: #ff5252; transform: scale(1.02); }
+#btn-start.running { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); }
+#btn-start.running:hover { background: rgba(255,255,255,0.15); }
+
+#btn-reset {
+  background: rgba(255,255,255,0.05);
+  color: rgba(255,255,255,0.4);
+}
+#btn-reset:hover { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); }
+
+/* 统计 */
+#stats {
+  margin-top: 20px;
+  font-size: 12px;
+  color: rgba(255,255,255,0.2);
+}
+#stats strong { color: rgba(255,255,255,0.5); }
+
+/* 模式配色 */
+body.focus #ring-progress { stroke: #ff6b6b; }
+body.focus #btn-start { background: #ff6b6b; }
+
+body.shortBreak #ring-progress { stroke: #4ecdc4; }
+body.shortBreak #btn-start { background: #4ecdc4; }
+
+body.longBreak #ring-progress { stroke: #a78bfa; }
+body.longBreak #btn-start { background: #a78bfa; }
+
+/* 全屏窗口按钮 */
+#win-controls {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+}
+.win-btn {
+  background: rgba(255,255,255,0.06);
+  border: none;
+  color: rgba(255,255,255,0.3);
+  width: 28px; height: 22px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.win-btn:hover { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.7); }
+</style>
+</head>
+<body class="focus">
+
+<div id="win-controls">
+  <button class="win-btn" id="btn-fullscreen">⛶</button>
+</div>
+
+<div id="app">
+  <div id="mode-tabs">
+    <button class="mode-tab active" data-mode="focus">专注</button>
+    <button class="mode-tab" data-mode="shortBreak">短休息</button>
+    <button class="mode-tab" data-mode="longBreak">长休息</button>
+  </div>
+
+  <div id="ring-container">
+    <svg id="timer-ring" viewBox="0 0 200 200">
+      <circle id="ring-bg" cx="100" cy="100" r="95"/>
+      <circle id="ring-progress" cx="100" cy="100" r="95"/>
+    </svg>
+    <div id="timer-display">
+      <span id="timer-text">25:00</span>
+      <span id="timer-label">专注时间</span>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button id="btn-start">开始</button>
+    <button id="btn-reset">重置</button>
+  </div>
+
+  <div id="stats">
+    今日已完成 <strong id="completed-count">0</strong> 个番茄
+  </div>
+</div>
+
+<script>
+const CONFIG = {
+  focus:      { duration: 25*60, label: '专注时间' },
+  shortBreak: { duration: 5*60,  label: '短休息' },
+  longBreak:  { duration: 15*60, label: '长休息' },
+};
+
+const CIRCUMFERENCE = 2 * Math.PI * 95;
+
+let state = {
+  mode: 'focus',
+  timeLeft: CONFIG.focus.duration,
+  maxTime: CONFIG.focus.duration,
+  isRunning: false,
+  completedPomodoros: 0,
+  timerId: null,
+};
+
+// DOM
+const $ = id => document.getElementById(id);
+const timerText = $('timer-text');
+const timerLabel = $('timer-label');
+const ringProgress = $('ring-progress');
+const btnStart = $('btn-start');
+const btnReset = $('btn-reset');
+const completedCount = $('completed-count');
+const tabs = document.querySelectorAll('.mode-tab');
+
+// 格式时间
+function fmt(s) {
+  return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+}
+
+// 更新圆环
+function updateRing(p) {
+  ringProgress.style.strokeDashoffset = CIRCUMFERENCE * (1 - p);
+}
+
+// 刷新 UI
+function updateUI() {
+  timerText.textContent = fmt(state.timeLeft);
+  timerLabel.textContent = CONFIG[state.mode].label;
+  updateRing(state.timeLeft / state.maxTime);
+}
+
+// 切换模式
+function switchMode(mode) {
+  if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+  state.isRunning = false;
+  state.mode = mode;
+  state.maxTime = CONFIG[mode].duration;
+  state.timeLeft = state.maxTime;
+  btnStart.textContent = '开始';
+  btnStart.classList.remove('running');
+  document.body.className = mode;
+  updateUI();
+}
+
+// 声音提醒
+function playAlarm() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1100].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.12, i * 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.001, i * 0.18 + 0.15);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(i * 0.18);
+      osc.stop(i * 0.18 + 0.15);
+    });
+  } catch(e) { /* fallback: no sound */ }
+}
+
+// 完成回调
+function onComplete() {
+  state.isRunning = false;
+  state.timerId = null;
+  btnStart.textContent = '开始';
+  btnStart.classList.remove('running');
+  playAlarm();
+
+  if (state.mode === 'focus') {
+    state.completedPomodoros++;
+    completedCount.textContent = state.completedPomodoros;
+    const next = state.completedPomodoros % 4 === 0 ? 'longBreak' : 'shortBreak';
+    switchMode(next);
+    tick();
+  } else {
+    switchMode('focus');
+  }
+}
+
+// 启动计时
+function tick() {
+  if (state.timerId) return;
+  if (state.timeLeft <= 0) { onComplete(); return; }
+  state.isRunning = true;
+  btnStart.textContent = '暂停';
+  btnStart.classList.add('running');
+  state.timerId = setInterval(() => {
+    state.timeLeft--;
+    updateUI();
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerId);
+      onComplete();
+    }
+  }, 1000);
+}
+
+function pause() {
+  if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+  state.isRunning = false;
+  btnStart.textContent = '继续';
+  btnStart.classList.remove('running');
+}
+
+function reset() {
+  if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+  state.isRunning = false;
+  state.timeLeft = state.maxTime;
+  btnStart.textContent = '开始';
+  btnStart.classList.remove('running');
+  updateUI();
+}
+
+// 事件绑定
+btnStart.addEventListener('click', () => {
+  if (state.timeLeft <= 0) { reset(); return; }
+  state.isRunning ? pause() : tick();
+});
+
+btnReset.addEventListener('click', reset);
+
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    tabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    switchMode(tab.dataset.mode);
+  });
+});
+
+$('btn-fullscreen').addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen();
+  } else {
+    document.exitFullscreen();
+  }
+});
+
+// 初始化
+document.body.className = 'focus-mode';
+updateUI();
+</script>
+</body>
+</html>
